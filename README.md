@@ -6,6 +6,8 @@ Streak Solo is a private daily habit tracker and personal growth dashboard for
 one person. It runs on your own computer with plain Python, or for free on
 Render so you can open it from any device. All data is still plain JSON.
 
+**Live copy:** <https://streak-solo.onrender.com>
+
 The upgrade in this version applies to **Streak Solo only**. The separate
 **Streak Duo** app, its data, and its public link are untouched.
 
@@ -193,6 +195,7 @@ This is the hosted setup used by this repository:
 
 | Item | Value |
 |---|---|
+| Live app | `https://streak-solo.onrender.com` |
 | Code repository | `ashu630yadav-crypto/streak-solo` |
 | Private data repository | `ashu630yadav-crypto/streak-solo-data` |
 | Runtime | Python |
