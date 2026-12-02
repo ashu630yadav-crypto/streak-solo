@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: streak-solo
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: python server.py --no-browser
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: STREAK_DATA_REPO
+        sync: false
+      - key: STREAK_GITHUB_TOKEN
+        sync: false
+      - key: STREAK_DATA_BRANCH
+        value: main
+      - key: STREAK_DATA_PATH
+        value: data.json

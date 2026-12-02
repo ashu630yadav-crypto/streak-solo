@@ -1,0 +1,9 @@
+data.json
+data.json.tmp
+data.json.broken-*
+data.backup-*
+server.backup-*
+README.backup-*
+*.tmp
+__pycache__/
+*.pyc

@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0b0d12" />
+  <title>Streak Solo — Growth Dashboard</title>
+  <meta name="description" content="Track your habits. Measure your growth. Become better every day." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔥</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=4" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">🔥</div>
+        <div class="brand-text">
+          <h1>Streak Solo</h1>
+          <p>Track your habits. Measure your growth. Become better every day.</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span class="sync" id="sync" title="Auto-sync is on">
+          <span class="sync-dot"></span>
+          <span id="syncText">Connecting…</span>
+        </span>
+        <button class="icon-btn" id="settingsBtn" type="button" title="Edit name" aria-label="Edit name">⚙️</button>
+      </div>
+    </header>
+
+    <nav class="main-nav" id="mainNav" aria-label="Sections">
+      <button class="nav-btn active" type="button" data-view="overview">🏠 Overview</button>
+      <button class="nav-btn" type="button" data-view="tracker">✅ Daily Tracker</button>
+      <button class="nav-btn" type="button" data-view="analytics">📊 Analytics</button>
+      <button class="nav-btn" type="button" data-view="goals">🎯 Goals</button>
+      <button class="nav-btn" type="button" data-view="habits">🔥 Habits</button>
+      <button class="nav-btn" type="button" data-view="journal">🧠 Journal</button>
+      <button class="nav-btn" type="button" data-view="achievements">🏆 Achievements</button>
+      <button class="nav-btn" type="button" data-view="reports">📅 Reports</button>
+    </nav>
+
+    <main>
+      <!-- ============================= OVERVIEW ============================= -->
+      <section class="view" id="view-overview" data-view-panel="overview">
+        <section class="stat-grid" aria-label="Performance at a glance">
+          <article class="stat-card">
+            <div class="stat-top"><span class="stat-icon">🎯</span><span class="stat-label">Tasks Completed</span></div>
+            <div class="stat-value" id="statCompleted">0</div>
+            <div class="stat-delta" id="statCompletedDelta">No data yet</div>
+          </article>
+          <article class="stat-card">
+            <div class="stat-top"><span class="stat-icon">📈</span><span class="stat-label">Completion Rate</span></div>
+            <div class="stat-value" id="statRate">0%</div>
+            <div class="stat-delta" id="statRateDelta">No data yet</div>
+          </article>
+          <article class="stat-card">
+            <div class="stat-top"><span class="stat-icon">🔥</span><span class="stat-label">Current Streak</span></div>
+            <div class="stat-value" id="statStreak">0 days</div>
+            <div class="stat-delta" id="statStreakDelta">No data yet</div>
+          </article>
+          <article class="stat-card">
+            <div class="stat-top"><span class="stat-icon">⏳</span><span class="stat-label">Productive Days</span></div>
+            <div class="stat-value" id="statDays">0</div>
+            <div class="stat-delta" id="statDaysDelta">No data yet</div>
+          </article>
+        </section>
+
+        <div class="dash-grid">
+          <section class="card growth-card" aria-label="Personal growth score">
+            <div class="mini-head">
+              <div>
+                <h2>Your Growth Score</h2>
+                <p class="table-sub">A gentle indicator of your recent progress.</p>
+              </div>
+              <span class="pill">/100</span>
+            </div>
+            <div class="growth-score-row">
+              <div class="growth-ring" id="growthRing" style="--score:0">
+                <div class="growth-ring-inner">
+                  <strong id="growthScore">0</strong>
+                  <span>out of 100</span>
+                </div>
+              </div>
+              <div class="growth-delta" id="growthDelta">No comparison yet</div>
+            </div>
+            <div class="growth-breakdown" id="growthBreakdown"></div>
+            <p class="growth-note">This score is a compass, not a judgment. One low day does not define you.</p>
+          </section>
+
+          <section class="card chart-card" aria-label="Productivity trend">
+            <div class="mini-head chart-head">
+              <div>
+                <h2>📊 My Productivity Trend</h2>
+                <p class="table-sub" id="productivitySub">Tasks completed per day · last 30 days</p>
+              </div>
+              <div class="range-tabs" id="rangeTabs" role="group" aria-label="Chart range">
+                <button class="range-btn" type="button" data-range="7">7 D</button>
+                <button class="range-btn active" type="button" data-range="30">30 D</button>
+                <button class="range-btn" type="button" data-range="90">90 D</button>
+                <button class="range-btn" type="button" data-range="365">1 Y</button>
+              </div>
+            </div>
+            <div class="chart-box">
+              <canvas id="productivityChart" aria-label="Productivity trend chart" role="img"></canvas>
+            </div>
+            <p class="chart-fallback" id="chartFallback" hidden>Charts need an internet connection to load Chart.js.</p>
+          </section>
+        </div>
+
+        <section class="players" id="players" aria-label="My progress"></section>
+
+        <section class="card today-card" aria-label="Today at a glance">
+          <div class="mini-head">
+            <div>
+              <h2>Today at a glance</h2>
+              <p class="table-sub" id="overviewTodaySub">A quick look at today's tasks.</p>
+            </div>
+            <button class="btn ghost small" type="button" data-go-to="tracker">Open Daily Tracker →</button>
+          </div>
+          <div class="overview-today" id="overviewToday"></div>
+        </section>
+      </section>
+
+      <!-- ============================= DAILY TRACKER ============================= -->
+      <section class="view" id="view-tracker" data-view-panel="tracker" hidden>
+        <div class="view-head">
+          <div>
+            <h2>✅ Daily Tracker</h2>
+            <p class="table-sub">Your familiar task tracker — tick, cross, and keep the streak alive.</p>
+          </div>
+        </div>
+
+        <section class="card daybar">
+          <div class="day-nav">
+            <button class="icon-btn" id="prevDay" type="button" aria-label="Previous day">‹</button>
+            <div class="day-text">
+              <div class="day-label" id="dayLabel">Today</div>
+              <div class="day-sub" id="daySub">Mark today's progress</div>
+            </div>
+            <button class="icon-btn" id="nextDay" type="button" aria-label="Next day">›</button>
+          </div>
+          <div class="day-tools">
+            <input type="date" id="datePicker" class="date-picker" aria-label="Choose date" />
+            <button class="btn ghost small" id="todayBtn" type="button">Today</button>
+          </div>
+        </section>
+
+        <section class="card addbar">
+          <form id="addForm" autocomplete="off">
+            <label class="sr-only" for="taskEmoji">Emoji</label>
+            <select id="taskEmoji" class="emoji-select" aria-label="Task emoji"></select>
+            <label class="sr-only" for="taskCategory">Category</label>
+            <select id="taskCategory" class="category-select" aria-label="Task category"></select>
+            <label class="sr-only" for="taskTitle">New task</label>
+            <input id="taskTitle" class="task-input" type="text" maxlength="80" placeholder="New task… e.g. '30 min study'" required />
+            <button class="btn primary" id="addBtn" type="submit">＋ Add task</button>
+          </form>
+        </section>
+
+        <section class="card table-card">
+          <div class="table-head">
+            <div>
+              <h2 id="tableTitle">Today's tasks</h2>
+              <p class="table-sub" id="tableSub">Tick ✓ when done, cross ✗ when not.</p>
+            </div>
+            <div class="legend" aria-hidden="true">
+              <span><i class="dot done"></i> Done</span>
+              <span><i class="dot missed"></i> Missed</span>
+              <span><i class="dot none"></i> None</span>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="taskTable">
+              <thead>
+                <tr>
+                  <th class="col-task">Task</th>
+                  <th id="colMe" class="col-mark">Me</th>
+                  <th class="col-week">Last 7 days</th>
+                </tr>
+              </thead>
+              <tbody id="taskBody"></tbody>
+            </table>
+            <div class="empty" id="emptyState" hidden>
+              <div class="empty-emoji">🌱</div>
+              <h3>No tasks yet</h3>
+              <p>Add your first task above — like “Study” or “Book reading”.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="card week-card">
+          <div class="table-head">
+            <div>
+              <h2>Weekly recap</h2>
+              <p class="table-sub">Last 7 days — your consistency.</p>
+            </div>
+            <div class="week-total" id="weekTotal"></div>
+          </div>
+          <div class="week-grid" id="weekGrid"></div>
+        </section>
+      </section>
+
+      <!-- ============================= ANALYTICS ============================= -->
+      <section class="view" id="view-analytics" data-view-panel="analytics" hidden>
+        <div class="view-head">
+          <div>
+            <h2>📊 Analytics</h2>
+            <p class="table-sub">See the shape of your effort over time.</p>
+          </div>
+        </div>
+
+        <section class="card year-card">
+          <div class="mini-head">
+            <div>
+              <h2>Activity Calendar</h2>
+              <p class="table-sub">Your last 365 days, one square at a time.</p>
+            </div>
+            <div class="heat-legend" aria-hidden="true">
+              <span>Less</span>
+              <i class="year-day level-0"></i>
+              <i class="year-day level-1"></i>
+              <i class="year-day level-2"></i>
+              <i class="year-day level-3"></i>
+              <i class="year-day level-4"></i>
+              <span>More</span>
+            </div>
+          </div>
+          <div class="year-heatmap" id="yearHeatmap"></div>
+        </section>
+
+        <div class="analytics-grid">
+          <section class="card category-card">
+            <div class="mini-head">
+              <div>
+                <h2>Where your effort goes</h2>
+                <p class="table-sub">Completed tasks by category · last 30 days.</p>
+              </div>
+            </div>
+            <div class="category-chart-wrap">
+              <div class="category-chart-box">
+                <canvas id="categoryChart" aria-label="Category distribution chart" role="img"></canvas>
+              </div>
+              <div class="category-legend" id="categoryLegend"></div>
+            </div>
+            <p class="chart-fallback" id="categoryFallback" hidden>Charts need an internet connection to load Chart.js.</p>
+          </section>
+
+          <section class="card monthly-card">
+            <div class="mini-head">
+              <div>
+                <h2>Monthly Comparison</h2>
+                <p class="table-sub">Completed and missed tasks · last 6 months.</p>
+              </div>
+            </div>
+            <div class="chart-box">
+              <canvas id="monthlyChart" aria-label="Monthly comparison chart" role="img"></canvas>
+            </div>
+            <p class="chart-fallback" id="monthlyFallback" hidden>Charts need an internet connection to load Chart.js.</p>
+          </section>
+        </div>
+      </section>
+
+      <!-- ============================= GOALS ============================= -->
+      <section class="view" id="view-goals" data-view-panel="goals" hidden>
+        <div class="view-head">
+          <div>
+            <h2>🎯 Goals</h2>
+            <p class="table-sub">Connect today's small actions to the bigger picture.</p>
+          </div>
+          <button class="btn primary" type="button" id="addGoalBtn">＋ Add goal</button>
+        </div>
+        <div class="goals-list" id="goalsList"></div>
+      </section>
+
+      <!-- ============================= HABITS ============================= -->
+      <section class="view" id="view-habits" data-view-panel="habits" hidden>
+        <div class="view-head">
+          <div>
+            <h2>🔥 Habits</h2>
+            <p class="table-sub">Streaks and consistency, one habit at a time.</p>
+          </div>
+        </div>
+        <section class="mini-stat-grid" id="habitStats"></section>
+        <section class="card habits-card">
+          <div class="mini-head">
+            <div>
+              <h2>Habit streaks</h2>
+              <p class="table-sub">Current streak, best streak, and last 30 days.</p>
+            </div>
+          </div>
+          <div class="habit-list" id="habitList"></div>
+        </section>
+      </section>
+
+      <!-- ============================= JOURNAL ============================= -->
+      <section class="view" id="view-journal" data-view-panel="journal" hidden>
+        <div class="view-head">
+          <div>
+            <h2>🧠 Daily Reflection</h2>
+            <p class="table-sub">A few quiet minutes to turn today into tomorrow's progress.</p>
+          </div>
+        </div>
+        <div class="journal-layout">
+          <section class="card journal-card">
+            <div class="mini-head journal-date-head">
+              <div>
+                <h2>Reflection</h2>
+                <p class="table-sub" id="journalDateSub">Choose a day to write about.</p>
+              </div>
+              <div class="day-tools">
+                <input type="date" id="journalDate" class="date-picker" aria-label="Journal date" />
+                <button class="btn ghost small" type="button" id="journalTodayBtn">Today</button>
+              </div>
+            </div>
+            <form id="journalForm" class="journal-form">
+              <label class="field">1. What did I accomplish today?
+                <textarea id="journalAccomplished" rows="3" maxlength="1500" placeholder="Small wins count too…"></textarea>
+              </label>
+              <label class="field">2. What new thing did I learn?
+                <textarea id="journalLearned" rows="3" maxlength="1500" placeholder="A fact, a skill, a lesson…"></textarea>
+              </label>
+              <label class="field">3. What was my biggest distraction?
+                <textarea id="journalDistraction" rows="2" maxlength="1500" placeholder="Name it so it has less power…"></textarea>
+              </label>
+              <label class="field">4. What could I improve tomorrow?
+                <textarea id="journalImprove" rows="3" maxlength="1500" placeholder="One gentle, specific change…"></textarea>
+              </label>
+              <label class="field">5. What is one thing I'm grateful for today?
+                <textarea id="journalGratitude" rows="2" maxlength="1500" placeholder="Big or small, it all counts…"></textarea>
+              </label>
+              <label class="field journal-rating-field">How would I rate my day?
+                <span class="rating-row">
+                  <input type="range" id="journalRating" min="1" max="10" step="1" value="7" />
+                  <output id="journalRatingOut">7 / 10</output>
+                </span>
+              </label>
+              <div class="journal-save-row">
+                <span class="journal-status" id="journalStatus">Not saved yet.</span>
+                <button class="btn primary" type="submit" id="journalSaveBtn">Save reflection</button>
+              </div>
+            </form>
+          </section>
+          <section class="card journal-recent-card">
+            <div class="mini-head">
+              <div>
+                <h2>Recent reflections</h2>
+                <p class="table-sub">Your learning trail.</p>
+              </div>
+            </div>
+            <div class="journal-recent" id="journalRecent"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ============================= ACHIEVEMENTS ============================= -->
+      <section class="view" id="view-achievements" data-view-panel="achievements" hidden>
+        <div class="view-head">
+          <div>
+            <h2>🏆 Achievements</h2>
+            <p class="table-sub">Milestones you've unlocked along the way.</p>
+          </div>
+          <span class="pill" id="achievementCount">0 unlocked</span>
+        </div>
+        <div class="achievements-grid" id="achievementsGrid"></div>
+      </section>
+
+      <!-- ============================= REPORTS ============================= -->
+      <section class="view" id="view-reports" data-view-panel="reports" hidden>
+        <div class="view-head">
+          <div>
+            <h2>📅 Reports</h2>
+            <p class="table-sub">A clear look at this week and this month.</p>
+          </div>
+        </div>
+        <div class="report-grid">
+          <section class="card report-card">
+            <div class="mini-head">
+              <div>
+                <h2>📝 This Week's Performance</h2>
+                <p class="table-sub" id="weeklyRangeLabel">This week so far.</p>
+              </div>
+            </div>
+            <div class="report-metrics" id="weeklyMetrics"></div>
+            <div class="insight" id="weeklyInsight"></div>
+          </section>
+          <section class="card report-card">
+            <div class="mini-head">
+              <div>
+                <h2>Monthly Summary</h2>
+                <p class="table-sub" id="monthlyRangeLabel">This month so far.</p>
+              </div>
+            </div>
+            <div class="report-metrics" id="monthlySummary"></div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="share">
+        <span class="share-label">Open this link on your phone:</span>
+        <code id="shareUrl">…</code>
+        <button class="btn ghost tiny" id="copyBtn" type="button">Copy</button>
+      </div>
+      <div class="footer-actions">
+        <a class="btn ghost tiny" id="backupLink" href="/api/export" download>⬇ Backup</a>
+        <span class="foot-note">Everything is saved in <code>data.json</code> on this computer.</span>
+      </div>
+    </footer>
+  </div>
+
+  <dialog id="nameDialog">
+    <form class="dialog-card" id="nameForm">
+      <h2>Edit name</h2>
+      <p class="dialog-sub">Set your name here.</p>
+      <label class="field">Your name
+        <input id="nameMe" type="text" maxlength="24" required />
+      </label>
+      <div class="dialog-actions">
+        <button class="btn ghost" type="button" data-close>Cancel</button>
+        <button class="btn primary" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="editDialog">
+    <form class="dialog-card" id="editForm">
+      <h2>Edit task</h2>
+      <div class="edit-row">
+        <label class="sr-only" for="editEmoji">Emoji</label>
+        <select id="editEmoji" class="emoji-select" aria-label="Task emoji"></select>
+        <label class="sr-only" for="editTitle">Task name</label>
+        <input id="editTitle" type="text" maxlength="80" required />
+      </div>
+      <label class="field">Category
+        <select id="editCategory" class="select-input"></select>
+      </label>
+      <div class="dialog-actions">
+        <button class="btn ghost" type="button" data-close>Cancel</button>
+        <button class="btn primary" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="confirmDialog">
+    <div class="dialog-card">
+      <h2>Delete task?</h2>
+      <p class="dialog-sub" id="confirmText">This task's entire history will also be deleted.</p>
+      <div class="dialog-actions">
+        <button class="btn ghost" type="button" data-close>No</button>
+        <button class="btn danger" type="button" id="confirmDelete">Yes, delete</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="goalDialog">
+    <form class="dialog-card goal-dialog-card" id="goalForm">
+      <h2 id="goalDialogTitle">Add goal</h2>
+      <p class="dialog-sub">Give your daily effort a direction.</p>
+      <label class="field">Goal title
+        <input id="goalTitle" type="text" maxlength="100" placeholder="e.g. Complete Java DSA" required />
+      </label>
+      <div class="goal-form-grid">
+        <label class="field">Current progress
+          <input id="goalCurrent" type="number" min="0" step="1" value="0" required />
+        </label>
+        <label class="field">Target
+          <input id="goalTarget" type="number" min="1" step="1" value="10" required />
+        </label>
+        <label class="field">Unit
+          <input id="goalUnit" type="text" maxlength="24" placeholder="problems, books…" value="units" required />
+        </label>
+        <label class="field">Category
+          <select id="goalCategory" class="select-input"></select>
+        </label>
+        <label class="field">Start date
+          <input id="goalStart" type="date" required />
+        </label>
+        <label class="field">Deadline
+          <input id="goalDeadline" type="date" required />
+        </label>
+      </div>
+      <div class="field">Related tasks
+        <div class="goal-task-picker" id="goalTaskPicker"></div>
+      </div>
+      <div class="dialog-actions">
+        <button class="btn ghost" type="button" data-close>Cancel</button>
+        <button class="btn primary" type="submit">Save goal</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="heatTooltip" class="heat-tooltip" role="tooltip" hidden></div>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="app.js?v=5"></script>
+</body>
+</html>
