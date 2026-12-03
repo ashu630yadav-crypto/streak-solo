@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=4" />
+  <link rel="stylesheet" href="style.css?v=5" />
 </head>
 <body>
   <div class="app">
@@ -129,21 +129,21 @@
         <div class="view-head">
           <div>
             <h2>✅ Daily Tracker</h2>
-            <p class="table-sub">Your familiar task tracker — tick, cross, and keep the streak alive.</p>
+            <p class="table-sub">Your monthly habit grid — tick, cross, and keep the streak alive.</p>
           </div>
         </div>
 
-        <section class="card daybar">
+        <section class="card daybar monthbar">
           <div class="day-nav">
-            <button class="icon-btn" id="prevDay" type="button" aria-label="Previous day">‹</button>
+            <button class="icon-btn" id="prevMonth" type="button" aria-label="Previous month">‹</button>
             <div class="day-text">
-              <div class="day-label" id="dayLabel">Today</div>
-              <div class="day-sub" id="daySub">Mark today's progress</div>
+              <div class="day-label" id="monthLabel">Month</div>
+              <div class="day-sub" id="monthSub">Monthly habit tracker</div>
             </div>
-            <button class="icon-btn" id="nextDay" type="button" aria-label="Next day">›</button>
+            <button class="icon-btn" id="nextMonth" type="button" aria-label="Next month">›</button>
           </div>
           <div class="day-tools">
-            <input type="date" id="datePicker" class="date-picker" aria-label="Choose date" />
+            <input type="month" id="monthPicker" class="date-picker month-picker" aria-label="Choose month" />
             <button class="btn ghost small" id="todayBtn" type="button">Today</button>
           </div>
         </section>
@@ -160,35 +160,36 @@
           </form>
         </section>
 
-        <section class="card table-card">
+        <section class="card table-card habit-card">
           <div class="table-head">
             <div>
-              <h2 id="tableTitle">Today's tasks</h2>
-              <p class="table-sub" id="tableSub">Tick ✓ when done, cross ✗ when not.</p>
+              <h2 id="tableTitle">Monthly habit tracker</h2>
+              <p class="table-sub" id="tableSub">Click a cell to cycle: empty → ✓ done → ✗ missed → empty.</p>
             </div>
-            <div class="legend" aria-hidden="true">
-              <span><i class="dot done"></i> Done</span>
-              <span><i class="dot missed"></i> Missed</span>
-              <span><i class="dot none"></i> None</span>
+            <div class="habit-head-right">
+              <div class="legend" aria-hidden="true">
+                <span><i class="dot done"></i> Done</span>
+                <span><i class="dot missed"></i> Missed</span>
+                <span><i class="dot none"></i> None</span>
+                <span><i class="dot today-dot"></i> Today</span>
+              </div>
+              <span class="pill" id="monthSummary">0 marks</span>
             </div>
           </div>
-          <div class="table-wrap">
-            <table id="taskTable">
+          <div class="habit-scroll" id="habitScroll">
+            <table class="habit-grid" id="habitGrid">
               <thead>
-                <tr>
-                  <th class="col-task">Task</th>
-                  <th id="colMe" class="col-mark">Me</th>
-                  <th class="col-week">Last 7 days</th>
-                </tr>
+                <tr id="gridHead"></tr>
               </thead>
-              <tbody id="taskBody"></tbody>
+              <tbody id="gridBody"></tbody>
             </table>
-            <div class="empty" id="emptyState" hidden>
-              <div class="empty-emoji">🌱</div>
-              <h3>No tasks yet</h3>
-              <p>Add your first task above — like “Study” or “Book reading”.</p>
-            </div>
           </div>
+          <div class="empty" id="emptyState" hidden>
+            <div class="empty-emoji">🌱</div>
+            <h3>No tasks yet</h3>
+            <p>Add your first task above — like “Study” or “Book reading”.</p>
+          </div>
+          <p class="grid-hint" id="gridHint">Swipe sideways to see every day →</p>
         </section>
 
         <section class="card week-card">
@@ -496,6 +497,6 @@
   <div id="heatTooltip" class="heat-tooltip" role="tooltip" hidden></div>
   <div id="toasts" class="toasts" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>
