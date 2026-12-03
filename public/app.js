@@ -840,7 +840,7 @@ function renderMonthbar() {
   picker.value = month.slice(0, 7);
   picker.max = today.slice(0, 7);
   $('#nextMonth').disabled = month.slice(0, 7) >= today.slice(0, 7);
-  $('#todayBtn').disabled = isCurrent;
+  $('#todayBtn').disabled = false;
   $('#monthSummary').textContent = `${done}✓${missed ? ` · ${missed}✗` : ''} this month`;
 }
 
@@ -932,19 +932,18 @@ function renderGrid() {
     const scroller = $('#habitScroll');
     const target = $('#gridHead .h-day.is-today');
     if (scroller) {
-      requestAnimationFrame(() => {
-        if (!target) {
-          scroller.scrollLeft = 0;
-          return;
-        }
+      if (!target) {
+        scroller.scrollLeft = 0;
+      } else {
         const sRect = scroller.getBoundingClientRect();
         const tRect = target.getBoundingClientRect();
         const stickyW = $('#gridBody .h-task')?.getBoundingClientRect().width || 204;
         const fullyVisible = tRect.left >= sRect.left + stickyW && tRect.right <= sRect.right;
-        if (fullyVisible) return;
-        const desired = sRect.left + Math.min(scroller.clientWidth * 0.45, 260);
-        scroller.scrollLeft = Math.max(0, scroller.scrollLeft + (tRect.left - desired));
-      });
+        if (!fullyVisible) {
+          const desired = sRect.left + Math.min(scroller.clientWidth * 0.45, 260);
+          scroller.scrollLeft = Math.max(0, scroller.scrollLeft + (tRect.left - desired));
+        }
+      }
     }
   }
 }
