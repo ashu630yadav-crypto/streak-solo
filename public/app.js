@@ -24,6 +24,9 @@ const POLL_MS = 3500;
 const state = {
   data: null,
   selected: todayLocal(),
+  month: null,
+  scrolledMonth: null,
+  flash: null,
   journalDate: todayLocal(),
   view: 'overview',
   chartRange: 30,
@@ -437,6 +440,9 @@ function render() {
   if (!state.data) return;
   if (!state.selected || state.selected > state.data.today) state.selected = state.data.today;
   if (!state.journalDate || state.journalDate > state.data.today) state.journalDate = state.data.today;
+  const monthCap = monthStart(state.data.today);
+  if (!state.month) state.month = monthCap;
+  if (state.month > monthCap) state.month = monthCap;
 
   renderNav();
   if (state.view === 'overview') {
@@ -446,8 +452,8 @@ function render() {
     renderPlayers();
     renderOverviewToday();
   } else if (state.view === 'tracker') {
-    renderDaybar();
-    renderTable();
+    renderMonthbar();
+    renderGrid();
     renderWeek();
   } else if (state.view === 'analytics') {
     renderAnalytics();
@@ -778,115 +784,169 @@ function renderOverviewToday() {
    Daily Tracker
    -------------------------------------------------------------------------- */
 
-function renderDaybar() {
-  const data = state.data;
-  const day = state.selected;
-  const diff = daysBetween(data.today, day);
-  const isToday = diff === 0;
-
-  let prefix = '';
-  if (diff === 0) prefix = 'Today · ';
-  else if (diff === -1) prefix = 'Yesterday · ';
-
-  const compactDate = window.matchMedia('(max-width: 760px)').matches;
-  $('#dayLabel').textContent = `${prefix}${compactDate ? fmtMedium(day) : fmtLong(day)}`;
-  $('#daySub').textContent = isToday
-    ? "Mark today's progress"
-    : (diff < 0 ? 'Past day — you can still fill in a missed tick' : '');
-
-  const picker = $('#datePicker');
-  picker.value = day;
-  picker.max = data.today;
-  $('#nextDay').disabled = day >= data.today;
-  $('#todayBtn').disabled = isToday;
+function monthDays(monthIso) {
+  const start = monthStart(monthIso);
+  return daysInRange(start, monthEnd(start));
 }
 
-function renderTable() {
+const fmtMonthLong = (iso) => new Intl.DateTimeFormat('en-GB', {
+  month: 'long', year: 'numeric',
+}).format(dateFrom(iso));
+
+function monthMarkCounts(monthIso, user = 'me') {
+  const days = monthDays(monthIso);
+  let done = 0;
+  let missed = 0;
+  for (const task of state.data.tasks) {
+    const rec = recOf(task.id, user);
+    for (const day of days) {
+      if (rec[day] === 'done') done += 1;
+      else if (rec[day] === 'missed') missed += 1;
+    }
+  }
+  return { done, missed };
+}
+
+function setMonth(iso) {
+  if (!state.data || !iso) return;
+  const first = monthStart(iso);
+  const cap = monthStart(state.data.today);
+  state.month = first > cap ? cap : first;
+  state.scrolledMonth = null;
+  render();
+}
+
+function shiftMonth(delta) {
+  if (!state.data) return;
+  const base = dateFrom(monthStart(state.month || state.data.today));
+  setMonth(isoOf(new Date(base.getFullYear(), base.getMonth() + delta, 1, 12)));
+}
+
+function renderMonthbar() {
+  const data = state.data;
+  const month = state.month || monthStart(data.today);
+  const today = data.today;
+  const isCurrent = month.slice(0, 7) === today.slice(0, 7);
+  const { done, missed } = monthMarkCounts(month);
+  const taskCount = data.tasks.length;
+
+  $('#monthLabel').textContent = fmtMonthLong(month);
+  const parts = [`${taskCount} task${taskCount === 1 ? '' : 's'}`, `${done} done`];
+  if (missed) parts.push(`${missed} missed`);
+  if (isCurrent) parts.push(`today is day ${dateFrom(today).getDate()}`);
+  $('#monthSub').textContent = parts.join(' · ');
+
+  const picker = $('#monthPicker');
+  picker.value = month.slice(0, 7);
+  picker.max = today.slice(0, 7);
+  $('#nextMonth').disabled = month.slice(0, 7) >= today.slice(0, 7);
+  $('#todayBtn').disabled = isCurrent;
+  $('#monthSummary').textContent = `${done}✓${missed ? ` · ${missed}✗` : ''} this month`;
+}
+
+function renderGrid() {
   const data = state.data;
   const tasks = data.tasks;
-  const day = state.selected;
-  const isToday = day === data.today;
-
-  $('#colMe').textContent = data.names.me;
-  $('#tableTitle').textContent = isToday ? "Today's tasks" : `Tasks · ${fmtShort(day)}`;
-  $('#tableSub').textContent = isToday
-    ? 'Tick ✓ when done, cross ✗ when not.'
-    : "Past day's record — you can still update ticks and crosses.";
-
-  const table = $('#taskTable');
+  const month = state.month || monthStart(data.today);
+  const days = monthDays(month);
+  const today = data.today;
+  const table = $('#habitGrid');
   const empty = $('#emptyState');
+
+  $('#tableTitle').textContent = `${fmtMonthLong(month)} habit tracker`;
+  $('#tableSub').textContent = 'Click a cell to cycle: empty → ✓ done → ✗ missed → empty.';
+
   table.hidden = tasks.length === 0;
   empty.hidden = tasks.length !== 0;
+  $('#gridHint').hidden = tasks.length === 0;
 
   if (!tasks.length) {
-    $('#taskBody').innerHTML = '';
+    $('#gridHead').innerHTML = '';
+    $('#gridBody').innerHTML = '';
     return;
   }
 
-  $('#taskBody').innerHTML = tasks.map((task) => {
-    const mine = statusOf(task.id, 'me', day);
-    const myTotal = taskDoneTotal(task.id, 'me');
-    const category = categoryOf(task);
+  table.style.setProperty('--days', String(days.length));
 
-    return `
-      <tr data-task="${esc(task.id)}">
-        <td class="task-cell" data-label="Task">
-          <div class="task-emoji" aria-hidden="true">${esc(task.emoji)}</div>
-          <div class="task-info">
-            <div class="task-title">${esc(task.title)}</div>
-            <div class="task-sub" title="Category and total ticks">
-              ${category.emoji} ${esc(category.label)} · ${myTotal} total
-            </div>
-          </div>
-          <div class="task-actions">
+  const dow = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+  $('#gridHead').innerHTML = '<th class="h-task" scope="col">Task</th>' + days.map((day) => {
+    const date = dateFrom(day);
+    const classes = ['h-day'];
+    if (day === today) classes.push('is-today');
+    if (day > today) classes.push('is-future');
+    if (date.getDay() === 0 || date.getDay() === 6) classes.push('is-weekend');
+    return `<th scope="col" class="${classes.join(' ')}" data-date="${day}" title="${esc(fmtLong(day))}">
+      <span class="h-dow">${dow[date.getDay()]}</span>
+      <span class="h-num">${date.getDate()}</span>
+    </th>`;
+  }).join('');
+
+  const flash = state.flash;
+  $('#gridBody').innerHTML = tasks.map((task) => {
+    const category = categoryOf(task);
+    const rec = recOf(task.id);
+    let done = 0;
+    let missed = 0;
+    for (const day of days) {
+      if (rec[day] === 'done') done += 1;
+      else if (rec[day] === 'missed') missed += 1;
+    }
+
+    const cells = days.map((day) => {
+      const status = rec[day] || '';
+      const future = day > today;
+      const classes = ['habit-cell'];
+      if (status) classes.push(status);
+      if (day === today) classes.push('is-today');
+      if (future) classes.push('is-future');
+      if (flash && flash.taskId === task.id && flash.day === day && Date.now() - flash.at < 800) classes.push('pop');
+      const glyph = status === 'done' ? '✓' : (status === 'missed' ? '✗' : '');
+      const stateText = status === 'done' ? 'done' : (status === 'missed' ? 'missed' : 'not marked');
+      const label = `${task.title} — ${fmtShort(day)} — ${stateText}`;
+      return `<td class="h-cell${day === today ? ' is-today' : ''}">
+        <button class="${classes.join(' ')}" type="button" data-action="cell" data-date="${day}" data-status="${status}"
+          aria-label="${esc(label)}" title="${esc(label)}"${future ? ' disabled' : ''}>${glyph}</button>
+      </td>`;
+    }).join('');
+
+    return `<tr data-task="${esc(task.id)}">
+      <th scope="row" class="h-task">
+        <span class="h-task-row">
+          <span class="h-emoji" aria-hidden="true">${esc(task.emoji)}</span>
+          <span class="h-info">
+            <span class="h-name" title="${esc(task.title)}">${esc(task.title)}</span>
+            <span class="h-meta" title="${esc(category.label)} · ${done} done, ${missed} missed">${category.emoji} ${esc(category.label)} · ${done}✓${missed ? ` ${missed}✗` : ''}</span>
+          </span>
+          <span class="h-actions">
             <button class="ghost-btn" type="button" data-action="edit-task" title="Edit task" aria-label="Edit task">✎</button>
             <button class="ghost-btn danger" type="button" data-action="delete-task" title="Delete task" aria-label="Delete task">🗑</button>
-          </div>
-        </td>
-        ${markCell(task, 'me', mine)}
-        <td class="week-cell" data-label="Last 7 days">
-          ${weekDots(task)}
-        </td>
-      </tr>
-    `;
+          </span>
+        </span>
+      </th>
+      ${cells}
+    </tr>`;
   }).join('');
-}
 
-function markCell(task, user, status) {
-  const name = state.data.names[user];
-  const streak = currentStreak(task.id, user);
-  return `
-    <td class="mark-cell" data-label="${esc(name)}">
-      <div class="mark-wrap">
-        <button class="mark-btn done ${status === 'done' ? 'active' : ''}" type="button"
-          data-action="mark" data-user="${user}" data-status="done"
-          aria-pressed="${status === 'done'}"
-          aria-label="${esc(task.title)} — ${esc(name)} — done"
-          title="Done ✓">✓</button>
-        <button class="mark-btn miss ${status === 'missed' ? 'active' : ''}" type="button"
-          data-action="mark" data-user="${user}" data-status="missed"
-          aria-pressed="${status === 'missed'}"
-          aria-label="${esc(task.title)} — ${esc(name)} — missed"
-          title="Missed ✗">✗</button>
-        <span class="streak-chip ${streak > 0 ? 'hot' : ''}" title="${streak}-day current streak">🔥 ${streak}</span>
-      </div>
-    </td>
-  `;
-}
-
-function weekDots(task) {
-  const days = lastNDays(7);
-  return `<div class="week">${USERS.map((user) => `
-    <div class="week-row ${user}">
-      <span class="week-label" title="${esc(state.data.names[user])}">${esc(initialOf(state.data.names[user]))}</span>
-      <span class="dots">${days.map((day) => {
-        const status = statusOf(task.id, user, day);
-        const cls = status || 'none';
-        const label = status === 'done' ? 'done' : (status === 'missed' ? 'missed' : 'none');
-        return `<i class="dot ${cls}" title="${fmtShort(day)} — ${label}"></i>`;
-      }).join('')}</span>
-    </div>
-  `).join('')}</div>`;
+  if (state.scrolledMonth !== month) {
+    state.scrolledMonth = month;
+    const scroller = $('#habitScroll');
+    const target = $('#gridHead .h-day.is-today');
+    if (scroller) {
+      requestAnimationFrame(() => {
+        if (!target) {
+          scroller.scrollLeft = 0;
+          return;
+        }
+        const sRect = scroller.getBoundingClientRect();
+        const tRect = target.getBoundingClientRect();
+        const stickyW = $('#gridBody .h-task')?.getBoundingClientRect().width || 204;
+        const fullyVisible = tRect.left >= sRect.left + stickyW && tRect.right <= sRect.right;
+        if (fullyVisible) return;
+        const desired = sRect.left + Math.min(scroller.clientWidth * 0.45, 260);
+        scroller.scrollLeft = Math.max(0, scroller.scrollLeft + (tRect.left - desired));
+      });
+    }
+  }
 }
 
 function renderWeek() {
@@ -1751,6 +1811,7 @@ async function setMark(taskId, user, day, status) {
   const opId = ++opSeq;
   pendingMarks.set(opId, { taskId, user, day, status });
   applyMarkLocal(taskId, user, day, status);
+  state.flash = { taskId, day, at: Date.now() };
   render();
 
   try {
@@ -1929,26 +1990,26 @@ function bindEvents() {
     }
   });
 
-  $('#prevDay').addEventListener('click', () => setSelected(isoAdd(state.selected, -1)));
-  $('#nextDay').addEventListener('click', () => setSelected(isoAdd(state.selected, 1)));
-  $('#todayBtn').addEventListener('click', () => setSelected(state.data.today));
-  $('#datePicker').addEventListener('change', (event) => {
-    if (event.target.value) setSelected(event.target.value);
+  $('#prevMonth').addEventListener('click', () => shiftMonth(-1));
+  $('#nextMonth').addEventListener('click', () => shiftMonth(1));
+  $('#todayBtn').addEventListener('click', () => setMonth(state.data.today));
+  $('#monthPicker').addEventListener('change', (event) => {
+    if (event.target.value) setMonth(`${event.target.value}-01`);
   });
 
-  $('#taskBody').addEventListener('click', (event) => {
+  $('#gridBody').addEventListener('click', (event) => {
     const button = event.target.closest('button[data-action]');
     if (!button) return;
     const row = button.closest('tr[data-task]');
     if (!row) return;
     const taskId = row.dataset.task;
 
-    if (button.dataset.action === 'mark') {
-      const user = button.dataset.user;
-      const target = button.dataset.status;
-      const current = statusOf(taskId, user, state.selected);
-      const next = current === target ? null : target;
-      setMark(taskId, user, state.selected, next);
+    if (button.dataset.action === 'cell') {
+      const day = button.dataset.date;
+      if (!day || day > state.data.today) return;
+      const current = statusOf(taskId, 'me', day);
+      const next = current === 'done' ? 'missed' : (current === 'missed' ? null : 'done');
+      setMark(taskId, 'me', day, next);
     } else if (button.dataset.action === 'edit-task') {
       openEditTask(taskId);
     } else if (button.dataset.action === 'delete-task') {
@@ -2116,8 +2177,8 @@ function bindEvents() {
     if (typing || dialogOpen) return;
 
     if (state.view === 'tracker') {
-      if (event.key === 'ArrowLeft') setSelected(isoAdd(state.selected, -1));
-      else if (event.key === 'ArrowRight') setSelected(isoAdd(state.selected, 1));
+      if (event.key === 'ArrowLeft') shiftMonth(-1);
+      else if (event.key === 'ArrowRight') shiftMonth(1);
     }
     if (event.key === '/') {
       event.preventDefault();
@@ -2148,6 +2209,7 @@ async function loadInitial() {
     const data = await API.data();
     state.data = data;
     state.selected = data.today;
+    state.month = monthStart(data.today);
     state.journalDate = data.today;
     state.loaded = true;
     setSync('ok');
