@@ -25,6 +25,7 @@ const state = {
   data: null,
   selected: todayLocal(),
   month: null,
+  lastToday: null,
   scrolledMonth: null,
   flash: null,
   journalDate: todayLocal(),
@@ -440,9 +441,18 @@ function render() {
   if (!state.data) return;
   if (!state.selected || state.selected > state.data.today) state.selected = state.data.today;
   if (!state.journalDate || state.journalDate > state.data.today) state.journalDate = state.data.today;
-  const monthCap = monthStart(state.data.today);
-  if (!state.month) state.month = monthCap;
-  if (state.month > monthCap) state.month = monthCap;
+  const todayMonth = monthStart(state.data.today);
+  if (!state.month) state.month = todayMonth;
+  // Follow the calendar into the new month, unless the user is browsing history.
+  if (state.lastToday) {
+    const lastMonth = monthStart(state.lastToday);
+    if (lastMonth !== todayMonth && state.month === lastMonth) {
+      state.month = todayMonth;
+      state.scrolledMonth = null;
+    }
+  }
+  state.lastToday = state.data.today;
+  if (state.month > todayMonth) state.month = todayMonth;
 
   renderNav();
   if (state.view === 'overview') {
